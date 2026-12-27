@@ -418,6 +418,8 @@ class AquaDiskViewModel(application: Application) : AndroidViewModel(application
                         writtenSectors += (batch.bytes.size / sectorSize)
                     }
 
+                    transport.synchronizeCache10()
+
                     _progressState.value = FormatProgressState.Running(
                         phase = "Verifying LBA 0 Signature",
                         detail = "Reading back partition table from USB drive",

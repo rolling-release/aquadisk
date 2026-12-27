@@ -158,6 +158,16 @@ class UsbMassStorageTransport(
         }
     }
 
+    fun synchronizeCache10(): Boolean {
+        val cdb = ByteArray(10)
+        cdb[0] = 0x35 // SYNCHRONIZE CACHE (10)
+        return try {
+            executeScsiCommand(cdb, ByteArray(0), isRead = true, expectedTransferLength = 0) == 0
+        } catch (_: IOException) {
+            false
+        }
+    }
+
     private fun executeScsiCommand(
         cdb: ByteArray,
         data: ByteArray,

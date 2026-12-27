@@ -47,12 +47,23 @@ class FilesystemBuilderTest {
         )
 
         val partBatches = FilesystemBuilder.buildPartitionTableBatches(totalSectors, sectorSize, config)
+        assertEquals(5, partBatches.size)
         val gptHeader = partBatches[1].bytes
         assertEquals("EFI PART", String(gptHeader, 0, 8, Charsets.US_ASCII))
+        val backupEntries = partBatches[3]
+        assertEquals(totalSectors - 33L, backupEntries.startLba)
+        val backupHeader = partBatches[4]
+        assertEquals(totalSectors - 1L, backupHeader.startLba)
+        assertEquals("EFI PART", String(backupHeader.bytes, 0, 8, Charsets.US_ASCII))
 
         val fsBatches = FilesystemBuilder.buildFilesystemBatches(totalSectors, sectorSize, config)
+        assertEquals(6, fsBatches.size)
         val exfatBoot = fsBatches.first().bytes
         assertEquals("EXFAT   ", String(exfatBoot, 3, 8, Charsets.US_ASCII))
+        val rootDir = fsBatches.last().bytes
+        assertEquals(0x83.toByte(), rootDir[0]) // Volume Label
+        assertEquals(0x81.toByte(), rootDir[32]) // Allocation Bitmap
+        assertEquals(0x82.toByte(), rootDir[64]) // Up-case Table
         assertTrue(FilesystemBuilder.computeLayoutPreview(totalSectors, sectorSize, config).totalClusters > 0L)
     }
 }
