@@ -1,0 +1,69 @@
+<resources>
+    <string name="app_name">AquaDisk</string>
+    <string name="app_tagline">USB OTG Formatter &amp; Telemetry</string>
+
+    <!-- Navigation -->
+    <string name="nav_format">Format</string>
+    <string name="nav_inspector">Inspector</string>
+    <string name="nav_history">History</string>
+
+    <!-- Status Pills & Mode Badges -->
+    <string name="status_usb_ready">OTG Ready</string>
+    <string name="status_usb_permission_needed">Authorize USB</string>
+    <string name="status_usb_waiting">No USB Attached</string>
+    <string name="status_usb_host_unsupported">USB Host Unavailable</string>
+    <string name="status_sandbox_banner">SANDBOX DRY-RUN — NO PHYSICAL DISK WRITE</string>
+    <string name="action_rescan_usb">Rescan USB Bus</string>
+    <string name="action_exit_sandbox">Exit Sandbox</string>
+    <string name="action_enter_sandbox">Try Virtual Drive (Dry-Run)</string>
+    <string name="action_grant_usb_permission">Grant USB Access</string>
+
+    <!-- Format Screen -->
+    <string name="section_target_drive">Target USB Device</string>
+    <string name="section_filesystem">File System</string>
+    <string name="section_partition_cluster">Partition &amp; Allocation</string>
+    <string name="section_volume_options">Volume &amp; Erase Mode</string>
+    <string name="label_partition_scheme">Partition Table</string>
+    <string name="label_cluster_size">Cluster Size</string>
+    <string name="label_volume_name">Volume Label</string>
+    <string name="placeholder_volume_name">AQUADISK</string>
+    <string name="label_quick_format">Quick Format</string>
+    <string name="desc_quick_format">Rebuilds partition table &amp; filesystem headers in seconds</string>
+    <string name="label_secure_wipe">Zero-Fill Wipe</string>
+    <string name="desc_secure_wipe">Overwrites sectors with zeros before initializing filesystem</string>
+    <string name="action_format_drive">Format USB Drive</string>
+    <string name="action_format_sandbox">Run Dry-Run Format</string>
+
+    <!-- Empty State -->
+    <string name="empty_usb_title">Connect a USB OTG Drive</string>
+    <string name="empty_usb_subtitle">Plug in a USB-C flash drive or OTG adapter. AquaDisk listens in real time for Mass Storage hardware.</string>
+    <string name="host_capability_supported">Android USB Host API active</string>
+    <string name="host_capability_unsupported">USB Host hardware feature not reported by device</string>
+
+    <!-- Confirmation Dialog -->
+    <string name="confirm_erase_title">Erase &amp; Format Drive?</string>
+    <string name="confirm_erase_warning">All existing partitions and files on this drive will be permanently erased. This action cannot be undone.</string>
+    <string name="confirm_erase_checkbox">I understand all data on this drive will be erased</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_confirm_erase">Erase &amp; Format</string>
+
+    <!-- Progress & Completion -->
+    <string name="progress_formatting">Formatting Drive…</string>
+    <string name="progress_complete_title">Format Complete</string>
+    <string name="progress_failed_title">Format Interrupted</string>
+    <string name="action_done">Done</string>
+
+    <!-- Inspector Screen -->
+    <string name="inspector_title">Hardware Inspector</string>
+    <string name="inspector_usb_devices">USB Host Bus Devices</string>
+    <string name="inspector_storage_volumes">Mounted Storage Volumes</string>
+    <string name="inspector_partition_preview">Target Layout Preview</string>
+    <string name="inspector_no_usb_bus">No USB peripherals currently enumerated on the host bus.</string>
+
+    <!-- History & Specs Screen -->
+    <string name="history_title">Format Log &amp; Specs</string>
+    <string name="history_recent_ops">Recent Operations</string>
+    <string name="history_empty">No format operations recorded yet. Completed runs and dry-run previews appear here.</string>
+    <string name="history_clear">Clear Log</string>
+    <string name="specs_title">File System Compatibility</string>
+</resources>

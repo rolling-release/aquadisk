@@ -1,0 +1,6 @@
+{
+  "name": "AquaDisk",
+  "description": "A Material 3 and Liquid Glass USB OTG formatting, drive geometry inspection, and partition telemetry app for Android.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
