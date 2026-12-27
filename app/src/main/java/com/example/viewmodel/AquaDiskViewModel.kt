@@ -132,7 +132,9 @@ class AquaDiskViewModel(application: Application) : AndroidViewModel(application
     )
 
     init {
-        hardwareManager.registerListeners()
+        hardwareManager.registerListeners {
+            refreshUsbBus()
+        }
         refreshUsbBus()
     }
 
@@ -430,9 +432,9 @@ class AquaDiskViewModel(application: Application) : AndroidViewModel(application
                     }
 
                     val noteText = if (config.fileSystem == FileSystemType.NTFS || config.fileSystem == FileSystemType.EXT4) {
-                        "${config.partitionScheme.label} partition & header initialized for ${config.fileSystem.label}."
+                        "${config.partitionScheme.label} partition & header initialized for ${config.fileSystem.label}. Unplug and replug the drive to let Android remount cleanly."
                     } else {
-                        "Verified ${config.fileSystem.label} volume on real USB hardware (${formatByteSize(capacity.totalBytes)})."
+                        "Verified ${config.fileSystem.label} volume on USB hardware (${formatByteSize(capacity.totalBytes)}). Unplug and replug the drive to remount cleanly."
                     }
 
                     FormatHistoryEntry(

@@ -38,21 +38,35 @@ class UsbHardwareManager(private val context: Context) {
     private val _mountedVolumes = MutableStateFlow<List<MountedVolumeInfo>>(emptyList())
     val mountedVolumes: StateFlow<List<MountedVolumeInfo>> = _mountedVolumes.asStateFlow()
 
+    private val _lastPermissionMessage = MutableStateFlow<String?>(null)
+    val lastPermissionMessage: StateFlow<String?> = _lastPermissionMessage.asStateFlow()
+
     private var receiverRegistered = false
+    private var onHardwareChangedListener: (() -> Unit)? = null
 
     private val usbReceiver = object : BroadcastReceiver() {
         override fun onReceive(ctx: Context?, intent: Intent?) {
             when (intent?.action) {
-                ACTION_USB_PERMISSION,
+                ACTION_USB_PERMISSION -> {
+                    val granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
+                    _lastPermissionMessage.value = if (granted) {
+                        "USB access granted. Kernel storage mount left intact until you start a format."
+                    } else {
+                        "USB access permission was denied."
+                    }
+                    onHardwareChangedListener?.invoke()
+                }
                 UsbManager.ACTION_USB_DEVICE_ATTACHED,
                 UsbManager.ACTION_USB_DEVICE_DETACHED -> {
-                    refreshNowSync()
+                    _lastPermissionMessage.value = null
+                    onHardwareChangedListener?.invoke()
                 }
             }
         }
     }
 
-    fun registerListeners() {
+    fun registerListeners(onHardwareChanged: () -> Unit) {
+        onHardwareChangedListener = onHardwareChanged
         if (receiverRegistered) return
         val filter = IntentFilter().apply {
             addAction(ACTION_USB_PERMISSION)
@@ -66,16 +80,20 @@ class UsbHardwareManager(private val context: Context) {
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
         receiverRegistered = true
-        refreshNowSync()
     }
 
     fun unregisterListeners() {
+        onHardwareChangedListener = null
         if (!receiverRegistered) return
         try {
             context.unregisterReceiver(usbReceiver)
         } catch (_: IllegalArgumentException) {
         }
         receiverRegistered = false
+    }
+
+    fun clearPermissionMessage() {
+        _lastPermissionMessage.value = null
     }
 
     fun requestPermission(device: UsbDevice) {
@@ -95,47 +113,45 @@ class UsbHardwareManager(private val context: Context) {
     suspend fun refreshHardwareState() = withContext(Dispatchers.IO) {
         _isUsbHostSupported.value =
             context.packageManager.hasSystemFeature(PackageManager.FEATURE_USB_HOST)
-        _attachedUsbDevices.value = scanUsbDevices()
-        _mountedVolumes.value = scanMountedVolumes()
+        val volumes = scanMountedVolumes()
+        _mountedVolumes.value = volumes
+        _attachedUsbDevices.value = scanUsbDevices(volumes)
     }
 
-    private fun refreshNowSync() {
-        _attachedUsbDevices.value = scanUsbDevices()
-        _mountedVolumes.value = scanMountedVolumes()
-    }
-
-    private fun scanUsbDevices(): List<UsbDriveInfo> {
+    /**
+     * Reads USB descriptor metadata ONLY from UsbManager without calling
+     * claimInterface(force = true). Claiming a Mass Storage interface detaches
+     * Android's kernel usb-storage driver from a live mounted drive, which causes
+     * vold / System UI to show a "drive corrupted / restart phone" notification.
+     * Capacity is safely estimated from StorageManager's mounted removable volume.
+     */
+    private fun scanUsbDevices(mountedVolumes: List<MountedVolumeInfo>): List<UsbDriveInfo> {
         val manager = usbManager ?: return emptyList()
-        return manager.deviceList.values.map { device ->
+        val removableVolumes = mountedVolumes.filter { it.isRemovable && it.totalBytes > 0L }
+        val devices = manager.deviceList.values.toList()
+        val massStorageCount = devices.count { dev ->
+            UsbMassStorageTransport.findMassStorageInterface(dev) != null ||
+                dev.deviceClass == UsbConstants.USB_CLASS_MASS_STORAGE
+        }
+
+        return devices.map { device ->
             val massStorageIntf = UsbMassStorageTransport.findMassStorageInterface(device)
             val isMassStorage = massStorageIntf != null ||
                 device.deviceClass == UsbConstants.USB_CLASS_MASS_STORAGE
             val hasPerm = manager.hasPermission(device)
 
             var capacityBytes = 0L
-            var sectorSize = 512
+            val sectorSize = 512
             var totalSectors = 0L
-            var scsiProductName: String? = null
 
-            if (isMassStorage && hasPerm) {
-                try {
-                    UsbMassStorageTransport(manager, device).use { transport ->
-                        transport.open()
-                        val cap = transport.readCapacity10()
-                        capacityBytes = cap.totalBytes
-                        sectorSize = cap.blockSize
-                        totalSectors = cap.totalBlocks
-                        val inq = transport.inquiry()
-                        if (inq.product.isNotBlank()) {
-                            scsiProductName = "${inq.vendor} ${inq.product}".trim()
-                        }
-                    }
-                } catch (_: Exception) {
-                }
+            // Only correlate StatFs capacity safely when unambiguous; never touch raw USB endpoints here.
+            if (isMassStorage && massStorageCount == 1 && removableVolumes.size == 1) {
+                val volBytes = removableVolumes.first().totalBytes
+                capacityBytes = volBytes
+                totalSectors = volBytes / sectorSize.toLong()
             }
 
             val fallbackName = device.productName?.takeIf { it.isNotBlank() }
-                ?: scsiProductName
                 ?: "USB Device ${String.format("%04X:%04X", device.vendorId, device.productId)}"
 
             UsbDriveInfo(

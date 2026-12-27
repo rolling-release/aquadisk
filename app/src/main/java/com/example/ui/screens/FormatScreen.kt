@@ -540,7 +540,7 @@ fun FormatScreen(
                         text = if (activeDrive.isSandboxVirtual) {
                             "This executes a full in-memory partition & filesystem build for ${activeDrive.displayName} without touching physical storage."
                         } else {
-                            stringResource(R.string.confirm_erase_warning)
+                            "${stringResource(R.string.confirm_erase_warning)} If the drive is currently mounted, eject it in Android Settings first to avoid a system restart warning."
                         },
                         style = MaterialTheme.typography.bodyMedium
                     )

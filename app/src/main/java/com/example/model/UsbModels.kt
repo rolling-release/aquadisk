@@ -110,7 +110,7 @@ data class UsbDriveInfo(
         get() = String.format(Locale.US, "%04X:%04X", vendorId, productId)
 
     val formattedCapacity: String
-        get() = formatByteSize(capacityBytes)
+        get() = if (capacityBytes > 0L) formatByteSize(capacityBytes) else "Read on format"
 }
 
 data class MountedVolumeInfo(
